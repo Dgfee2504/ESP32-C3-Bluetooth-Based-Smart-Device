@@ -109,7 +109,7 @@ The firmware is developed using the Arduino framework and uses:
 - `BLEUtils.h`
 - `BLE2902.h`
 
-## 🚀 Getting Started
+##  Getting Started
 
 ### 1. Upload the firmware
 
@@ -147,3 +147,13 @@ ESP32-Key-Finder/
 │   └── prototype.jpg
 │
 └── README.md
+
+
+## Author  
+**Metla Srinath**
+
+B.Tech Computer Science and Engineering (Internet of Things)
+
+## License
+
+This project is developed for **academic and educational purposes**.
