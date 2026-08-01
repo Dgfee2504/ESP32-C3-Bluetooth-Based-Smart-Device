@@ -1,0 +1,537 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no"/>
+<title>KeyFinder</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #0a0e1a;
+    --card: #111827;
+    --border: #1f2d45;
+    --border2: #2d3f5e;
+    --text: #f0f4ff;
+    --muted: #5a6a8a;
+    --accent: #3b82f6;
+    --green: #22c55e;
+    --amber: #f59e0b;
+    --red: #ef4444;
+    --purple: #a855f7;
+  }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 24px 16px 40px;
+  }
+
+  /* ── Header ── */
+  .app-header {
+    width: 100%;
+    max-width: 400px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 32px;
+  }
+  .app-icon {
+    width: 56px; height: 56px;
+    border-radius: 16px;
+    background: linear-gradient(135deg, #1e3a5f, #1e40af);
+    display: flex; align-items: center; justify-content: center;
+    margin-bottom: 8px;
+    border: 1px solid #2d5a9e;
+  }
+  .app-title {
+    font-size: 22px;
+    font-weight: 600;
+    letter-spacing: -.02em;
+  }
+  .app-sub {
+    font-size: 13px;
+    color: var(--muted);
+    font-family: 'JetBrains Mono', monospace;
+  }
+
+  /* ── Status pill ── */
+  .status-pill {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 16px;
+    border-radius: 999px;
+    border: 1px solid var(--border2);
+    background: var(--card);
+    font-size: 13px;
+    font-family: 'JetBrains Mono', monospace;
+    margin-bottom: 28px;
+    transition: all .3s;
+  }
+  .status-pill.connected {
+    border-color: #166534;
+    background: #052e16;
+    color: #86efac;
+  }
+  .status-dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: var(--muted);
+    transition: all .3s;
+    flex-shrink: 0;
+  }
+  .status-dot.scanning {
+    background: var(--accent);
+    box-shadow: 0 0 6px var(--accent);
+    animation: blink 1s infinite;
+  }
+  .status-dot.connected {
+    background: var(--green);
+    box-shadow: 0 0 6px var(--green);
+    animation: none;
+  }
+  @keyframes blink { 0%,100%{opacity:1} 50%{opacity:.3} }
+
+  /* ── Connect button ── */
+  .connect-btn {
+    width: 100%;
+    max-width: 400px;
+    padding: 16px;
+    border-radius: 14px;
+    border: 1px solid var(--accent);
+    background: rgba(59,130,246,.12);
+    color: #93c5fd;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 16px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all .2s;
+    margin-bottom: 28px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+  }
+  .connect-btn:hover { background: rgba(59,130,246,.22); }
+  .connect-btn:active { transform: scale(.98); }
+  .connect-btn.disconnect {
+    border-color: var(--red);
+    background: rgba(239,68,68,.1);
+    color: #fca5a5;
+  }
+  .connect-btn:disabled {
+    opacity: .4;
+    cursor: not-allowed;
+    transform: none;
+  }
+
+  /* ── Controls grid ── */
+  .controls {
+    width: 100%;
+    max-width: 400px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    margin-bottom: 28px;
+  }
+
+  /* ── Control card ── */
+  .ctrl-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 18px 20px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    transition: border-color .2s;
+  }
+  .ctrl-card.active-led    { border-color: var(--amber); background: rgba(245,158,11,.06); }
+  .ctrl-card.active-buzz   { border-color: var(--accent); background: rgba(59,130,246,.06); }
+  .ctrl-card.active-motor  { border-color: var(--purple); background: rgba(168,85,247,.06); }
+
+  .ctrl-info { display: flex; align-items: center; gap: 14px; }
+  .ctrl-icon {
+    width: 44px; height: 44px;
+    border-radius: 12px;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+  }
+  .ctrl-icon.led   { background: rgba(245,158,11,.15); }
+  .ctrl-icon.buzz  { background: rgba(59,130,246,.15); }
+  .ctrl-icon.motor { background: rgba(168,85,247,.15); }
+
+  .ctrl-name { font-size: 15px; font-weight: 500; }
+  .ctrl-pin  { font-size: 11px; color: var(--muted); font-family: 'JetBrains Mono', monospace; margin-top: 2px; }
+
+  /* ── Toggle switch ── */
+  .toggle-wrap { position: relative; width: 52px; height: 30px; flex-shrink: 0; }
+  .toggle-wrap input { opacity: 0; width: 0; height: 0; position: absolute; }
+  .toggle-track {
+    position: absolute;
+    inset: 0;
+    border-radius: 999px;
+    background: var(--border2);
+    cursor: pointer;
+    transition: background .2s;
+    border: 1px solid var(--border2);
+  }
+  .toggle-track::after {
+    content: '';
+    position: absolute;
+    top: 3px; left: 3px;
+    width: 22px; height: 22px;
+    border-radius: 50%;
+    background: #fff;
+    transition: transform .2s;
+  }
+  input:checked + .toggle-track { background: var(--green); border-color: var(--green); }
+  input:checked + .toggle-track::after { transform: translateX(22px); }
+  .toggle-wrap.disabled .toggle-track { opacity: .35; cursor: not-allowed; }
+
+  /* ── All on/off row ── */
+  .all-row {
+    width: 100%;
+    max-width: 400px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-bottom: 28px;
+  }
+  .all-btn {
+    padding: 13px;
+    border-radius: 12px;
+    border: 1px solid var(--border2);
+    background: var(--card);
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all .15s;
+  }
+  .all-btn:active { transform: scale(.97); }
+  .all-btn.on  { border-color: var(--green);  background: rgba(34,197,94,.1);  color: #86efac; }
+  .all-btn.off { border-color: var(--red);    background: rgba(239,68,68,.1);  color: #fca5a5; }
+  .all-btn:disabled { opacity: .35; cursor: not-allowed; transform: none; }
+
+  /* ── Log ── */
+  .log-box {
+    width: 100%;
+    max-width: 400px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 14px;
+  }
+  .log-title {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: .08em;
+    margin-bottom: 10px;
+    display: flex;
+    justify-content: space-between;
+  }
+  .log-clear { background: none; border: none; color: var(--muted); font-size: 10px; cursor: pointer; font-family: 'JetBrains Mono', monospace; }
+  .log-clear:hover { color: var(--text); }
+  .log-lines { display: flex; flex-direction: column; gap: 3px; max-height: 140px; overflow-y: auto; }
+  .log-lines::-webkit-scrollbar { width: 3px; }
+  .log-lines::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 2px; }
+  .log-line { font-family: 'JetBrains Mono', monospace; font-size: 11px; color: var(--muted); }
+  .log-line.ok   { color: #86efac; }
+  .log-line.err  { color: #fca5a5; }
+  .log-line.info { color: #93c5fd; }
+  .log-line.warn { color: #fde68a; }
+
+  /* ── Not supported warning ── */
+  .no-ble {
+    width: 100%;
+    max-width: 400px;
+    background: rgba(239,68,68,.1);
+    border: 1px solid rgba(239,68,68,.3);
+    border-radius: 14px;
+    padding: 16px;
+    font-size: 13px;
+    color: #fca5a5;
+    text-align: center;
+    line-height: 1.6;
+    display: none;
+  }
+
+  /* ── Ripple on tap ── */
+  @keyframes ripple { to { transform: scale(4); opacity: 0; } }
+</style>
+</head>
+<body>
+
+<div class="app-header">
+  <div class="app-icon">
+    <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#60a5fa" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M12 2L17 7L12.5 11.5L17 16L12 21V13.5L8 17V7L12 10.5V2Z"/>
+    </svg>
+  </div>
+  <div class="app-title">KeyFinder</div>
+  <div class="app-sub">ESP32_KEY_FINDER</div>
+</div>
+
+<div class="status-pill" id="status-pill">
+  <div class="status-dot scanning" id="status-dot"></div>
+  <span id="status-text">ready to connect</span>
+</div>
+
+<div class="no-ble" id="no-ble">
+  Web Bluetooth is not supported in this browser.<br/>
+  Please use <strong>Chrome on Android</strong> or <strong>Chrome on desktop</strong>.
+</div>
+
+<button class="connect-btn" id="connect-btn" onclick="toggleConnect()">
+  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2L17 7L12.5 11.5L17 16L12 21V13.5L8 17V7L12 10.5V2Z"/></svg>
+  Connect to KeyFinder
+</button>
+
+<div class="controls" id="controls">
+
+  <div class="ctrl-card" id="card-led">
+    <div class="ctrl-info">
+      <div class="ctrl-icon led">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#f59e0b" stroke-width="2"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
+      </div>
+      <div>
+        <div class="ctrl-name">LED</div>
+        <div class="ctrl-pin">GPIO 8</div>
+      </div>
+    </div>
+    <label class="toggle-wrap disabled" id="wrap-led">
+      <input type="checkbox" id="tog-led" onchange="handleToggle('led', this.checked)" disabled/>
+      <div class="toggle-track"></div>
+    </label>
+  </div>
+
+  <div class="ctrl-card" id="card-buzz">
+    <div class="ctrl-info">
+      <div class="ctrl-icon buzz">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#3b82f6" stroke-width="2"><path d="M18 8a6 6 0 0 0-12 0v7H4v2h16v-2h-2V8zm-1 7H7V8a5 5 0 0 1 10 0v7zm-5 5a2 2 0 0 0 2-2h-4a2 2 0 0 0 2 2z"/></svg>
+      </div>
+      <div>
+        <div class="ctrl-name">Buzzer</div>
+        <div class="ctrl-pin">GPIO 7</div>
+      </div>
+    </div>
+    <label class="toggle-wrap disabled" id="wrap-buzz">
+      <input type="checkbox" id="tog-buzz" onchange="handleToggle('buzz', this.checked)" disabled/>
+      <div class="toggle-track"></div>
+    </label>
+  </div>
+
+  <div class="ctrl-card" id="card-motor">
+    <div class="ctrl-info">
+      <div class="ctrl-icon motor">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#a855f7" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 1v4M12 19v4M4.22 4.22l2.83 2.83M16.95 16.95l2.83 2.83M1 12h4M19 12h4M4.22 19.78l2.83-2.83M16.95 7.05l2.83-2.83"/></svg>
+      </div>
+      <div>
+        <div class="ctrl-name">Vibration motor</div>
+        <div class="ctrl-pin">GPIO 9</div>
+      </div>
+    </div>
+    <label class="toggle-wrap disabled" id="wrap-motor">
+      <input type="checkbox" id="tog-motor" onchange="handleToggle('motor', this.checked)" disabled/>
+      <div class="toggle-track"></div>
+    </label>
+  </div>
+
+</div>
+
+<div class="all-row">
+  <button class="all-btn on" id="all-on-btn" onclick="allOn()" disabled>All ON</button>
+  <button class="all-btn off" id="all-off-btn" onclick="allOff()" disabled>All OFF</button>
+</div>
+
+<div class="log-box">
+  <div class="log-title">
+    <span>log</span>
+    <button class="log-clear" onclick="clearLog()">clear</button>
+  </div>
+  <div class="log-lines" id="log"></div>
+</div>
+
+<script>
+  const SERVICE_UUID = '12345678-1234-1234-1234-123456789abc';
+  const CHAR_UUID    = 'abcd1234-ab12-ab12-ab12-abcdef123456';
+
+  let bleDevice = null;
+  let bleChar   = null;
+  let connected = false;
+
+  let ledOn   = false;
+  let buzzOn  = false;
+  let motorOn = false;
+
+  // ── Logging ──
+  function log(msg, type='') {
+    const box = document.getElementById('log');
+    const line = document.createElement('div');
+    line.className = 'log-line ' + type;
+    const t = new Date().toLocaleTimeString('en-US',{hour12:false,hour:'2-digit',minute:'2-digit',second:'2-digit'});
+    line.textContent = t + '  ' + msg;
+    box.appendChild(line);
+    box.scrollTop = box.scrollHeight;
+    if (box.children.length > 50) box.removeChild(box.firstChild);
+  }
+  function clearLog() { document.getElementById('log').innerHTML = ''; }
+
+  // ── UI state ──
+  function setConnected(val) {
+    connected = val;
+    const pill = document.getElementById('status-pill');
+    const dot  = document.getElementById('status-dot');
+    const txt  = document.getElementById('status-text');
+    const btn  = document.getElementById('connect-btn');
+
+    if (val) {
+      pill.classList.add('connected');
+      dot.className = 'status-dot connected';
+      txt.textContent = 'connected';
+      btn.classList.add('disconnect');
+      btn.innerHTML = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg> Disconnect`;
+    } else {
+      pill.classList.remove('connected');
+      dot.className = 'status-dot scanning';
+      txt.textContent = 'ready to connect';
+      btn.classList.remove('disconnect');
+      btn.innerHTML = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2L17 7L12.5 11.5L17 16L12 21V13.5L8 17V7L12 10.5V2Z"/></svg> Connect to KeyFinder`;
+      // reset toggles
+      ['led','buzz','motor'].forEach(k => setToggle(k, false, true));
+    }
+
+    ['wrap-led','wrap-buzz','wrap-motor'].forEach(id => {
+      document.getElementById(id).classList.toggle('disabled', !val);
+      document.getElementById(id).querySelector('input').disabled = !val;
+    });
+    document.getElementById('all-on-btn').disabled  = !val;
+    document.getElementById('all-off-btn').disabled = !val;
+  }
+
+  function setToggle(key, on, silent=false) {
+    const tog  = document.getElementById('tog-' + key);
+    const card = document.getElementById('card-' + key);
+    tog.checked = on;
+    if (on) card.classList.add('active-' + key);
+    else    card.classList.remove('active-' + (key==='buzz'?'buzz':key==='led'?'led':'motor'));
+    if (key==='led')   ledOn   = on;
+    if (key==='buzz')  buzzOn  = on;
+    if (key==='motor') motorOn = on;
+  }
+
+  // ── BLE ──
+  async function toggleConnect() {
+    if (connected) {
+      disconnect();
+    } else {
+      await connect();
+    }
+  }
+
+  async function connect() {
+    if (!navigator.bluetooth) {
+      document.getElementById('no-ble').style.display = 'block';
+      log('Web Bluetooth not supported — use Chrome', 'err');
+      return;
+    }
+    try {
+      document.getElementById('connect-btn').disabled = true;
+      document.getElementById('status-text').textContent = 'scanning...';
+      log('Scanning for ESP32_KEY_FINDER...', 'info');
+
+      bleDevice = await navigator.bluetooth.requestDevice({
+        filters: [{ name: 'ESP32_KEY_FINDER' }],
+        optionalServices: [SERVICE_UUID]
+      });
+
+      bleDevice.addEventListener('gattserverdisconnected', onDisconnected);
+      log('Found device: ' + bleDevice.name, 'info');
+
+      const server  = await bleDevice.gatt.connect();
+      const service = await server.getPrimaryService(SERVICE_UUID);
+      bleChar        = await service.getCharacteristic(CHAR_UUID);
+
+      setConnected(true);
+      document.getElementById('connect-btn').disabled = false;
+      log('Connected!', 'ok');
+    } catch(e) {
+      document.getElementById('connect-btn').disabled = false;
+      document.getElementById('status-text').textContent = 'ready to connect';
+      if (e.name !== 'NotFoundError') log('Error: ' + e.message, 'err');
+      else log('Scan cancelled', 'warn');
+    }
+  }
+
+  function disconnect() {
+    if (bleDevice && bleDevice.gatt.connected) {
+      bleDevice.gatt.disconnect();
+    }
+  }
+
+  function onDisconnected() {
+    setConnected(false);
+    bleChar = null;
+    log('Disconnected', 'warn');
+  }
+
+  // ── Send command ──
+  async function sendCommand(val) {
+    if (!bleChar) { log('Not connected', 'err'); return; }
+    try {
+      const encoder = new TextEncoder();
+      await bleChar.writeValue(encoder.encode(val));
+      log('Sent: ' + val, 'ok');
+    } catch(e) {
+      log('Write failed: ' + e.message, 'err');
+    }
+  }
+
+  // ── Individual toggles ──
+  async function handleToggle(key, on) {
+    setToggle(key, on);
+    // Build command string: "LED:1", "BUZZ:0", "MOTOR:1" etc.
+    // We'll send individual commands
+    const cmdMap = { led: 'LED', buzz: 'BUZZ', motor: 'MOTOR' };
+    await sendCommand(cmdMap[key] + ':' + (on ? '1' : '0'));
+  }
+
+  // ── All on / off ──
+  async function allOn() {
+    setToggle('led',   true);
+    setToggle('buzz',  true);
+    setToggle('motor', true);
+    await sendCommand('ALL:1');
+  }
+
+  async function allOff() {
+    setToggle('led',   false);
+    setToggle('buzz',  false);
+    setToggle('motor', false);
+    await sendCommand('ALL:0');
+  }
+
+  // ── Check BLE support on load ──
+  window.addEventListener('load', () => {
+    log('KeyFinder app ready', 'ok');
+    if (!navigator.bluetooth) {
+      document.getElementById('no-ble').style.display = 'block';
+      log('Web Bluetooth not supported here', 'err');
+    }
+  });
+</script>
+</body>
+</html>
